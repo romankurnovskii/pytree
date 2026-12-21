@@ -8,12 +8,25 @@ on:
       - 'package.json'
   release:
     types: [created]
+  workflow_dispatch:
 
 jobs:
   create-release:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+    concurrency:
+      group: release-${{ github.ref }}
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
 
       - name: Get Version
         id: get_version
@@ -21,31 +34,47 @@ jobs:
           echo "VERSION=$(jq -r .version package.json)" >> $GITHUB_ENV
           echo "VERSION=$(jq -r .version package.json)" >> $GITHUB_OUTPUT
 
+      - name: Check if version already published
+        id: check
+        run: |
+          PUBLISHED=$(npm view pytree@"$VERSION" version 2>/dev/null || true)
+          if [ "$PUBLISHED" = "$VERSION" ]; then
+            echo "should_publish=false" >> "$GITHUB_OUTPUT"
+            echo "Version $VERSION already on npm — skipping publish."
+          else
+            echo "should_publish=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Install Dependencies
         run: |
           npm install
           npm test
-        working-directory: .
+
+      - name: Build
+        run: npm run build
+
+      - name: Package
+        run: npm pack
+
+      - name: Publish to npm
+        if: steps.check.outputs.should_publish == 'true'
+        run: npm publish --access public --provenance
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: Upload Assets to Release
+        if: steps.check.outputs.should_publish == 'true' || github.event_name != 'push'
         uses: softprops/action-gh-release@v3
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} # add write permission https://github.com/romankurnovskii/REPOSITORY/settings/actions
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           files: |
-            ./dist/pytree-${{ env.VERSION }}.zip
+            ./pytree-${{ env.VERSION }}.tgz
           draft: false
           name: ${{ env.VERSION }}
           tag_name: ${{ env.VERSION }}
           generate_release_notes: true
 
-      - name: Generate SHA256 Checksum
-        run: |
-          shasum -a 256 ./dist/BrewMate-${{ env.VERSION }}-universal-mac.zip | awk '{print $1}' >> shasumver
-          echo "SHA 256:" >> $GITHUB_STEP_SUMMARY
-          cat shasumver >> $GITHUB_STEP_SUMMARY
-
-  # TODO missed argparse
   publish-deno-jsr:
     runs-on: ubuntu-latest
 
@@ -55,6 +84,14 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      - name: Install Dependencies
+        run: npm install
 
       - name: Publish package
         run: npx jsr publish
