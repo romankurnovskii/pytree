@@ -26,16 +26,16 @@
   "main": "dist/index.js",
   "bin": "dist/bin.js",
   "scripts": {
-    "start": "ts-node-esm src/bin.ts",
+    "start": "tsx src/bin.ts",
     "build": "tsc",
     "type-check": "tsc --noEmit",
-    "lint": "eslint \"{**/*,*}.{ts,tsx}\"",
-    "lint:fix": "eslint --fix",
-    "format": "prettier --write \"{src,tests,example/src}/**/*.{js,ts,jsx,tsx}\"",
-    "prettier": "prettier --write \"{src,tests,example/src}/**/*.{js,ts,jsx,tsx}\"",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "format": "biome format --write .",
+    "format:check": "biome format .",
     "test": "jest --config jestconfig.json",
     "prepare": "npm run build",
-    "prepublishOnly": "npm run build && npm test && npm run prettier && npm run lint"
+    "prepublishOnly": "npm run build && npm test && npm run lint"
   },
   "files": [
     "dist",
@@ -46,32 +46,23 @@
     "commander": "^15.1.0"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
     "@swc/core": "^1.16.32",
     "@swc/jest": "^0.2.39",
     "@types/jest": "^30.0.0",
     "@types/node": "^26.6.12",
-    "@typescript-eslint/eslint-plugin": "^8.76.0",
-    "@typescript-eslint/parser": "^8.76.0",
-    "@typescript/native": "npm:typescript@^7.1.2",
-    "eslint": "^10.17.0",
-    "eslint-config-prettier": "^10.2.0",
-    "eslint-plugin-node": "^11.1.0",
-    "eslint-plugin-prettier": "^5.5.7",
     "husky": "^9.1.7",
     "jest": "^30.5.2",
     "lint-staged": "^17.7.1",
-    "prettier": "^3.10.3",
-    "ts-node": "^10.9.2",
     "tsx": "^4.23.16",
-    "typescript": "npm:@typescript/typescript6@^6.0.2"
+    "typescript": "^7.1.2"
   },
   "engines": {
     "node": ">=22.0.0"
   },
   "lint-staged": {
-    "*.{ts,tsx,js,jsx}": [
-      "eslint --fix",
-      "prettier --write"
+    "*.{ts,tsx,js,jsx,json,jsonc}": [
+      "biome check --write --no-errors-on-unmatched"
     ]
   }
 }

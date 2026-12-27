@@ -11,7 +11,7 @@ interface MethodInfo {
   index: number;
 }
 
-interface OutputEntry {
+export interface OutputEntry {
   level: number;
   type: 'dir' | 'file' | 'class' | 'method';
   name: string;
@@ -27,20 +27,18 @@ export function getClassAndMethodIndices(file: string): {
   const methodRegex = /^\s*def\s+(\w+)\s*\(/gm;
   const asyncMmethodRegex = /^\s*async def\s+(\w+)\s*\(/gm;
 
-  let classMatch: RegExpExecArray | null;
-  let methodMatch: RegExpExecArray | null;
   const classes: ClassInfo[] = [];
   const methods: MethodInfo[] = [];
 
-  while ((classMatch = classRegex.exec(content)) !== null) {
+  for (const classMatch of content.matchAll(classRegex)) {
     classes.push({name: classMatch[1], index: classMatch.index});
   }
 
-  while ((methodMatch = methodRegex.exec(content)) !== null) {
+  for (const methodMatch of content.matchAll(methodRegex)) {
     methods.push({name: methodMatch[1], index: methodMatch.index});
   }
 
-  while ((methodMatch = asyncMmethodRegex.exec(content)) !== null) {
+  for (const methodMatch of content.matchAll(asyncMmethodRegex)) {
     methods.push({name: methodMatch[1], index: methodMatch.index});
   }
 
