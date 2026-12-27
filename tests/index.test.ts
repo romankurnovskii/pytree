@@ -1,6 +1,6 @@
-import * as path from 'path';
+import * as path from 'node:path';
 
-import {isPythonFile, runParse, walkTree} from '../src/index';
+import {isPythonFile, type OutputEntry, runParse, walkTree} from '../src/index';
 
 describe('Init test', () => {
   it('verify isPythonFile function', () => {
@@ -29,7 +29,7 @@ const expectedOutput = new Set([
 describe('walkTree', () => {
   it('should output correct tree structure for a given directory', () => {
     const testDir = path.join(__dirname, 'test_dir');
-    const output: any[] = [];
+    const output: OutputEntry[] = [];
 
     walkTree(testDir, 0, output, []);
     const outputSet = new Set(output);
